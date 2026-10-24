@@ -13,4 +13,5 @@ export class UserProjectGroup {
   projectId = input.required<number>();
 
   taskStatusChange = output<{ taskId: number; newStatus: TaskStatus; projectId?: number }>();
+  taskDelete = output<{ taskId: number; projectId?: number }>();
 }

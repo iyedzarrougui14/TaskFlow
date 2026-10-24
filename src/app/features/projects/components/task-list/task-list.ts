@@ -1,4 +1,4 @@
-import { Component, inject, input, OnInit, output, signal } from '@angular/core';
+import { Component, computed, inject, input, OnInit, output, signal } from '@angular/core';
 import { DatePipe, NgClass } from '@angular/common';
 import { UserService } from '../../../../core/services/user.service';
 import { DeadlinePipe } from '../../../../shared/pipes/deadline.pipe';
@@ -26,11 +26,28 @@ export class TaskList implements OnInit {
   projectId = input<number>();
 
   taskStatusChange = output<{ taskId: number; newStatus: TaskStatus; projectId?: number }>();
+  taskDelete = output<{ taskId: number; projectId?: number }>();
+
+  statusFilter = signal<string>('all');
+
+  filteredTasks = computed(() => {
+    const f = this.statusFilter();
+    const tasks = this.tasks();
+    if (f === 'all') return tasks;
+    return tasks.filter((t) => t.status === f);
+  });
 
   onTaskStatusChange(event: { taskId: number; newStatus: TaskStatus }): void {
     this.taskStatusChange.emit({
       taskId: event.taskId,
       newStatus: event.newStatus,
+      projectId: this.projectId(),
+    });
+  }
+
+  onTaskDelete(event: { taskId: number }): void {
+    this.taskDelete.emit({
+      taskId: event.taskId,
       projectId: this.projectId(),
     });
   }

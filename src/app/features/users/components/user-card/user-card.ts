@@ -27,6 +27,7 @@ export class UserCard {
   selected = input(false);
   userSelected = output<User>();
   taskStatusChange = output<{ taskId: number; newStatus: TaskStatus; projectId?: number }>();
+  taskDelete = output<{ taskId: number; projectId?: number }>();
 
   private static readonly AVATAR_COLORS = ['#6366f1', '#ec4899', '#14b8a6', '#f97316', '#8b5cf6'];
 
@@ -59,5 +60,9 @@ export class UserCard {
 
   onTaskStatusChange(event: { taskId: number; newStatus: TaskStatus; projectId?: number }): void {
     this.taskStatusChange.emit(event);
+  }
+
+  onTaskDelete(event: { taskId: number; projectId?: number }): void {
+    this.taskDelete.emit(event);
   }
 }

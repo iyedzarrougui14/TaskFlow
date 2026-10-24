@@ -8,16 +8,15 @@
 >
   <div class="min-w-0 flex-1 text-left">
     <p class="text-sm font-medium text-gray-900">{{ task().title }}</p>
-    <div>
+    <div class="mt-1">
       <button
         type="button"
-        class="cursor-pointer inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-semibold shadow-xs transition hover:opacity-80"
-        [ngClass]="statusClasses[task().status]"
+        class="cursor-pointer inline-flex items-center gap-1 hover:opacity-80 transition"
         (click)="cycleStatus()"
         title="Cliquer pour changer le statut"
       >
-        <span>{{ task().status }}</span>
-        <span class="text-[10px]">🔄</span>
+        <app-task-status-badge [status]="task().status" />
+        <span class="text-[10px] text-gray-500">🔄</span>
       </button>
     </div>
 
@@ -47,15 +46,25 @@
       </p>
     }
   </div>
-  <span
-    class="shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold"
-    [ngClass]="priorityClasses[task().priority]"
-    [ngStyle]="{ 'opacity': task().priority === 'Haute' ? '1' : '0.9' }"
-  >
-    @switch (task().priority) {
-      @case ('Haute') { ▲ Haute }
-      @case ('Moyenne') { ● Moyenne }
-      @default { ▼ Basse }
-    }
-  </span>
+  <div class="flex items-center gap-2 shrink-0">
+    <span
+      class="rounded-full px-2 py-0.5 text-xs font-semibold"
+      [ngClass]="priorityClasses[task().priority]"
+      [ngStyle]="{ 'opacity': task().priority === 'Haute' ? '1' : '0.9' }"
+    >
+      @switch (task().priority) {
+        @case ('Haute') { ▲ Haute }
+        @case ('Moyenne') { ● Moyenne }
+        @default { ▼ Basse }
+      }
+    </span>
+    <button
+      type="button"
+      class="cursor-pointer text-gray-400 hover:text-red-600 transition p-1 text-sm font-bold"
+      (click)="deleteTask()"
+      title="Supprimer la tâche"
+    >
+      ✕
+    </button>
+  </div>
 </li>

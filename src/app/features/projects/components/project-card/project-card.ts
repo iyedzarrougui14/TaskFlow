@@ -24,6 +24,7 @@ export class ProjectCard {
   // Output : informe le parent
   projectSelected = output<Project>();
   taskStatusChange = output<{ taskId: number; newStatus: TaskStatus; projectId: number }>();
+  taskDelete = output<{ taskId: number; projectId: number }>();
 
   readonly statusClasses: Record<ProjectStatus, string> = {
     'En attente': 'bg-yellow-100 text-yellow-800',
@@ -79,6 +80,13 @@ export class ProjectCard {
     this.taskStatusChange.emit({
       taskId: event.taskId,
       newStatus: event.newStatus,
+      projectId: event.projectId ?? this.project().id,
+    });
+  }
+
+  onTaskDelete(event: { taskId: number; projectId?: number }): void {
+    this.taskDelete.emit({
+      taskId: event.taskId,
       projectId: event.projectId ?? this.project().id,
     });
   }

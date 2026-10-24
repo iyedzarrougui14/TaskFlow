@@ -49,6 +49,7 @@
       [tasks]="group.tasks"
       [projectId]="group.projectId"
       (taskStatusChange)="onTaskStatusChange($event)"
+      (taskDelete)="onTaskDelete($event)"
     />
   } @empty {
     <app-empty-state title="Aucune tâche assignée" />

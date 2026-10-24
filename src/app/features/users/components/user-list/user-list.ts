@@ -55,4 +55,16 @@ export class UserList implements OnInit {
       })
     );
   }
+
+  onTaskDelete(event: { taskId: number; projectId?: number }): void {
+    this.projects.update((projects) =>
+      projects.map((p) => {
+        if (event.projectId !== undefined && p.id !== event.projectId) return p;
+        return {
+          ...p,
+          tasks: p.tasks.filter((t) => t.id !== event.taskId),
+        };
+      })
+    );
+  }
 }

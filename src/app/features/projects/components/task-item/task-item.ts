@@ -5,13 +5,14 @@ import { TruncatePipe } from '../../../../shared/pipes/truncate.pipe';
 import { HighlightDirective } from '../../../../shared/directives/highlight.directive';
 import { OverdueDirective } from '../../../../shared/directives/overdue.directive';
 import { TooltipDirective } from '../../../../shared/directives/tooltip.directive';
+import { TaskStatusBadge } from '../../../../shared/components/task-status-badge/task-status-badge';
 import { Task, TaskPriority, TaskStatus } from '../../models/task.model';
 
 @Component({
   selector: 'app-task-item',
   imports: [
     NgClass, NgStyle, DatePipe, DeadlinePipe, TruncatePipe,
-    HighlightDirective, OverdueDirective, TooltipDirective,
+    HighlightDirective, OverdueDirective, TooltipDirective, TaskStatusBadge,
   ],
   templateUrl: './task-item.html',
 })
@@ -22,6 +23,7 @@ export class TaskItem {
   descriptionLimit = input(40);
 
   taskStatusChange = output<{ taskId: number; newStatus: TaskStatus }>();
+  taskDelete = output<{ taskId: number }>();
 
   cycleStatus(): void {
     const current = this.task().status;
@@ -34,6 +36,10 @@ export class TaskItem {
       next = 'En attente';
     }
     this.taskStatusChange.emit({ taskId: this.task().id, newStatus: next });
+  }
+
+  deleteTask(): void {
+    this.taskDelete.emit({ taskId: this.task().id });
   }
 
   readonly borderClasses: Record<TaskStatus, string> = {
