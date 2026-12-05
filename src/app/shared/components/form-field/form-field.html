@@ -1,0 +1,21 @@
+<div class="mb-1.5 flex items-baseline justify-between gap-2">
+  <label [for]="fieldId()" class="text-sm font-semibold text-slate-700">
+    {{ label() }}
+    @if (required()) {
+      <span class="ml-0.5 text-red-600" aria-hidden="true">*</span>
+      <span class="sr-only">(obligatoire)</span>
+    }
+    @if (state() === 'valid') {
+      <span class="ml-1 font-bold text-emerald-600" title="Champ valide" aria-hidden="true">✓</span>
+    }
+  </label>
+  <span class="text-xs text-slate-500"><ng-content select="[fieldHint]" /></span>
+</div>
+
+<ng-content />
+
+@if (state() === 'invalid') {
+  <div class="mt-1.5 space-y-0.5 text-xs font-medium text-red-600" role="alert">
+    <ng-content select="[fieldError]" />
+  </div>
+}

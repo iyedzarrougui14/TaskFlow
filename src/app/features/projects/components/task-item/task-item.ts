@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import { DatePipe, NgClass, NgStyle } from '@angular/common';
 import { DeadlinePipe } from '../../../../shared/pipes/deadline.pipe';
 import { TruncatePipe } from '../../../../shared/pipes/truncate.pipe';
@@ -21,9 +21,35 @@ export class TaskItem {
   showAssignee = input(true);
   assigneeName = input<string | null>(null);
   descriptionLimit = input(40);
+  /** TP6 : affiche le bouton « Modifier » (désactivé dans les vues sans formulaire). */
+  editable = input(false);
+
+  /** Indication visuelle de l'échéance (utilisée avec ngStyle) : couleur + part de la barre. */
+  deadlineIndicator = computed(() => {
+    const { dueDate, status } = this.task();
+    if (!dueDate) return { color: '#cbd5e1', label: 'Sans échéance' };
+    if (status === 'Terminé') return { color: '#22c55e', label: 'Terminée' };
+    const [y, m, d] = dueDate.split('-').map(Number);
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const days = Math.round((new Date(y, m - 1, d).getTime() - today.getTime()) / 86_400_000);
+    if (days < 0) return { color: '#ef4444', label: 'En retard' };
+    if (days <= 3) return { color: '#f59e0b', label: 'Échéance proche' };
+    return { color: '#3b82f6', label: 'Dans les délais' };
+  });
+
+  /** Partie de la description coupée par la troncature : affichée au survol, à la suite du texte. */
+  descriptionTail = computed(() => {
+    const text = this.task().description ?? '';
+    const limit = this.descriptionLimit();
+    if (text.length <= limit) return '';
+    return text.slice(text.slice(0, limit).trimEnd().length);
+  });
 
   taskStatusChange = output<{ taskId: number; newStatus: TaskStatus }>();
   taskDelete = output<{ taskId: number }>();
+  /** TP6 : demande de modification ; la tâche est transmise telle quelle (le formulaire en fait une copie). */
+  taskEdit = output<Task>();
 
   cycleStatus(): void {
     const current = this.task().status;
@@ -36,6 +62,10 @@ export class TaskItem {
       next = 'En attente';
     }
     this.taskStatusChange.emit({ taskId: this.task().id, newStatus: next });
+  }
+
+  editTask(): void {
+    this.taskEdit.emit(this.task());
   }
 
   deleteTask(): void {

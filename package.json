@@ -6,7 +6,8 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "api": "json-server --watch db.json --port 3000"
   },
   "private": true,
   "packageManager": "npm@11.19.0",
@@ -25,6 +26,7 @@
     "@angular/compiler-cli": "^22.2.1",
     "@tailwindcss/postcss": "^4.3.3",
     "jsdom": "^30.1.1",
+    "json-server": "^1.0.0-beta.15",
     "postcss": "^8.5.28",
     "tailwindcss": "^4.3.3",
     "typescript": "~6.0.3",

@@ -1,44 +1,86 @@
-<article
-  appHighlight="#f8fafc"
-  class="flex h-full flex-col rounded-lg bg-white p-6 shadow-lg transition"
-  [ngClass]="selected() ? 'ring-2 ring-blue-500' : ''"
+<app-selectable-card
+  [selected]="selected()"
+  actionLabel="Sélectionner"
+  selectedLabel="Sélectionné"
+  (action)="selectProject()"
 >
-  <div class="mb-3 flex items-start justify-between gap-3">
-    <h3 class="text-xl font-semibold text-gray-900">{{ project().name | uppercase }}</h3>
-    <span
-      class="shrink-0 rounded-full px-3 py-1 text-xs font-semibold"
-      [ngClass]="statusClasses[project().status]"
-    >
-      {{ project().status }}
-    </span>
+  <div class="mb-4 flex items-start justify-between gap-3">
+    <div class="min-w-0">
+      <p class="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-blue-600">Projet</p>
+      <h3 class="break-words text-xl font-bold text-slate-900">{{ project().name | uppercase }}</h3>
+    </div>
+    <div class="flex shrink-0 items-center gap-2">
+      <span
+        class="rounded-full px-3 py-1 text-xs font-semibold"
+        [ngClass]="statusClasses[project().status]"
+      >
+        {{ project().status }}
+      </span>
+      <button
+        type="button"
+        class="cursor-pointer rounded-lg px-1.5 text-xl leading-none transition hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+        [ngClass]="favorites.isFavorite(project().id) ? 'text-amber-500' : 'text-slate-400 hover:text-amber-500'"
+        (click)="toggleFavorite()"
+        [attr.aria-pressed]="favorites.isFavorite(project().id)"
+        [attr.aria-label]="(favorites.isFavorite(project().id) ? 'Retirer des favoris : ' : 'Ajouter aux favoris : ') + project().name"
+      >
+        {{ favorites.isFavorite(project().id) ? '★' : '☆' }}
+      </button>
+    </div>
   </div>
 
-  <p class="mb-3 text-gray-600">{{ project().description }}</p>
+  @if (editor()?.kind === 'project') {
+    <div class="mb-4">
+      <app-project-form
+        [project]="project()"
+        [saving]="saving()"
+        [submitError]="submitError()"
+        (saved)="onProjectFormSaved($event)"
+        (cancelled)="closeEditor()"
+      />
+    </div>
+  }
 
-  <dl class="mb-3 space-y-1 text-sm text-gray-700">
-    <div>Début : <strong>{{ project().startDate | date: 'dd MMMM yyyy' }}</strong></div>
-    <div>Budget : <strong>{{ project().budget | currency: 'TND' : 'TND' : '1.2-2' }}</strong></div>
+  <p class="mb-4 text-sm leading-6 text-slate-600">{{ project().description }}</p>
+
+  <dl class="mb-4 grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-600">
+    <div>
+      <dt class="text-xs text-slate-500">Début</dt>
+      <dd class="mt-0.5 font-semibold text-slate-800">{{ project().startDate | date: 'dd MMM yyyy' }}</dd>
+    </div>
+    <div>
+      <dt class="text-xs text-slate-500">Budget</dt>
+      <dd class="mt-0.5 font-semibold text-slate-800">{{ project().budget | currency: 'TND' : 'TND' : '1.2-2' }}</dd>
+    </div>
     @if (project().tasks.length > 0) {
-      <div>Coût moyen par tâche : <strong>{{ averageCost() | number: '1.0-0' }}</strong></div>
+      <div class="col-span-2 border-t border-slate-200 pt-2">
+        <dt class="text-xs text-slate-500">Coût moyen par tâche</dt>
+        <dd class="mt-0.5 font-semibold text-slate-800">{{ averageCost() | number: '1.0-0' }}</dd>
+      </div>
     }
   </dl>
 
-  <!-- Barre de progression -->
   @if (project().tasks.length > 0) {
-    <div class="mb-1 flex items-center justify-between text-sm">
-      <span class="text-gray-600">Taux de réalisation ({{ completedTasksCount() }}/{{ project().tasks.length }})</span>
-      <strong>{{ completionRate() | percent: '1.0-0' }}</strong>
+    <div class="mb-1 flex items-center justify-between gap-3 text-sm">
+      <span class="text-slate-600">Avancement</span>
+      <strong class="text-slate-800">{{ completedTasksCount() }}/{{ project().tasks.length }} · {{ completionRate() | percent: '1.0-0' }}</strong>
     </div>
-    <div class="mb-2 h-2 w-full rounded-full bg-gray-200">
+    <div
+      class="mb-3 h-2.5 w-full overflow-hidden rounded-full bg-slate-100"
+      role="progressbar"
+      [attr.aria-valuenow]="completionRate() * 100"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      [attr.aria-label]="'Avancement de ' + project().name"
+    >
       <div
-        class="h-2 rounded-full"
+        class="h-full rounded-full transition-[width] duration-500"
         [ngStyle]="{ width: completionRate() * 100 + '%', 'background-color': barColor() }"
       ></div>
     </div>
   }
 
-  <!-- Message d'avancement -->
-  <p class="mb-3 text-sm font-medium text-gray-700">
+  <p class="mb-3 text-sm font-medium text-slate-600">
     @if (project().tasks.length === 0) {
       Aucune tâche pour le moment
     } @else if (completionRate() === 1) {
@@ -50,40 +92,73 @@
     }
   </p>
 
-  <!-- Tâches par priorité (keyvalue) -->
   <div class="mb-4 flex flex-wrap gap-2 text-xs">
     @for (item of tasksByPriority() | keyvalue; track item.key) {
-      <span class="rounded bg-gray-100 px-2 py-1 text-gray-700">{{ item.key }} : {{ item.value }}</span>
+      <span class="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-600">{{ item.key }} : {{ item.value }}</span>
     }
   </div>
 
-  <h4 class="mb-2 text-sm font-semibold uppercase tracking-wide text-gray-500">
-    Tâches ({{ project().tasks.length }})
-  </h4>
+  <div class="mb-2 flex items-center justify-between gap-3">
+    <h4 class="text-sm font-semibold uppercase tracking-wide text-slate-500">Tâches</h4>
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        class="cursor-pointer rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 transition hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+        (click)="openNewTask()"
+        [attr.aria-label]="'Ajouter une tâche au projet ' + project().name"
+      >
+        + Ajouter une tâche
+      </button>
+      <span class="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">{{ project().tasks.length }}</span>
+    </div>
+  </div>
 
-  <!-- 3 premières tâches (slice), ou toutes si l'utilisateur clique sur « Voir tout » -->
+  @if (editor()?.kind === 'new-task' || editor()?.kind === 'edit-task') {
+    <div class="mb-4">
+      <app-task-form
+        [task]="editedTask()"
+        [projectName]="project().name"
+        [saving]="saving()"
+        [submitError]="submitError()"
+        (saved)="onTaskFormSaved($event)"
+        (cancelled)="closeEditor()"
+      />
+    </div>
+  }
+
   <app-task-list
     [tasks]="showAll() ? project().tasks : (project().tasks | slice: 0 : 3)"
     [projectId]="project().id"
+    [editable]="true"
     (taskStatusChange)="onTaskStatusChange($event)"
     (taskDelete)="onTaskDelete($event)"
+    (taskEdit)="openEditTask($event.task)"
   />
   @if (project().tasks.length > 3) {
     <button
       type="button"
-      class="mt-2 cursor-pointer self-start text-sm text-blue-600 hover:underline"
+      class="mt-2 cursor-pointer rounded-lg px-2 py-1 text-sm font-semibold text-blue-700 transition hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
       (click)="toggleShowAll()"
     >
       {{ showAll() ? 'Voir moins' : 'Voir tout (' + project().tasks.length + ')' }}
     </button>
   }
 
-  <button
-    type="button"
-    class="mt-4 cursor-pointer self-start rounded px-4 py-2 text-white transition mt-auto"
-    [ngClass]="selected() ? 'bg-green-600 hover:bg-green-700' : 'bg-blue-600 hover:bg-blue-700'"
-    (click)="selectProject()"
-  >
-    {{ selected() ? 'Sélectionné' : 'Sélectionner' }}
-  </button>
-</article>
+  <div class="mt-3 flex flex-wrap items-center gap-1">
+    <button
+      type="button"
+      class="cursor-pointer rounded-lg px-2 py-1 text-sm font-semibold text-blue-700 transition hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+      (click)="openProjectEditor()"
+      [attr.aria-label]="'Modifier le projet ' + project().name"
+    >
+      ✎ Modifier
+    </button>
+    <button
+      type="button"
+      class="cursor-pointer rounded-lg px-2 py-1 text-sm font-semibold text-red-600 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+      (click)="deleteProject()"
+    >
+      🗑 Supprimer le projet
+    </button>
+  </div>
+</app-selectable-card>

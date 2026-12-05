@@ -5,6 +5,8 @@ import { Directive, ElementRef, HostListener, Renderer2, inject, input } from '@
 })
 export class TooltipDirective {
   appTooltip = input<string>('');
+  /** true : la bulle s'affiche dans le fil du texte (prolonge le texte tronqué) au lieu d'un bloc séparé. */
+  tooltipInline = input(false);
 
   private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly renderer = inject(Renderer2);
@@ -20,10 +22,14 @@ export class TooltipDirective {
     const textNode = this.renderer.createText(text);
     this.renderer.appendChild(this.tooltipSpan, textNode);
 
-    this.renderer.addClass(this.tooltipSpan, 'block');
-    this.renderer.addClass(this.tooltipSpan, 'text-xs');
-    this.renderer.addClass(this.tooltipSpan, 'text-gray-500');
-    this.renderer.addClass(this.tooltipSpan, 'italic');
+    if (this.tooltipInline()) {
+      this.renderer.addClass(this.tooltipSpan, 'inline');
+    } else {
+      this.renderer.addClass(this.tooltipSpan, 'block');
+      this.renderer.addClass(this.tooltipSpan, 'text-xs');
+      this.renderer.addClass(this.tooltipSpan, 'text-gray-500');
+      this.renderer.addClass(this.tooltipSpan, 'italic');
+    }
 
     this.renderer.appendChild(this.el.nativeElement, this.tooltipSpan);
   }

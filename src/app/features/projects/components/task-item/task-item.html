@@ -1,56 +1,63 @@
 <li
-  appHighlight="#fef9c3"
+  appHighlight="#fefce8"
   appOverdue
   [dueDate]="task().dueDate"
   [done]="task().status === 'Terminé'"
-  class="flex items-center justify-between gap-3 rounded-r px-3 py-2 transition-colors"
+  class="flex min-w-0 items-start justify-between gap-3 rounded-xl border border-slate-200/80 px-3 py-3 shadow-sm transition hover:shadow-md"
   [ngClass]="borderClasses[task().status]"
 >
   <div class="min-w-0 flex-1 text-left">
-    <p class="text-sm font-medium text-gray-900">{{ task().title }}</p>
-    <div class="mt-1">
+    <p class="break-words text-sm font-semibold leading-5 text-slate-900">{{ task().title }}</p>
+    <div class="mt-1.5">
       <button
         type="button"
-        class="cursor-pointer inline-flex items-center gap-1 hover:opacity-80 transition"
+        class="inline-flex cursor-pointer items-center gap-1.5 rounded-full transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
         (click)="cycleStatus()"
-        title="Cliquer pour changer le statut"
+        [attr.aria-label]="'Changer le statut de ' + task().title + ' (actuellement ' + task().status + ')'"
       >
         <app-task-status-badge [status]="task().status" />
-        <span class="text-[10px] text-gray-500">🔄</span>
+        <span class="text-[10px] text-slate-400" aria-hidden="true">↻</span>
       </button>
     </div>
 
-    <!-- Description : uniquement si elle existe, tronquée selon descriptionLimit (40 par défaut) -->
     @if (task().description) {
-      <p class="text-xs text-gray-600" [title]="task().description!" [appTooltip]="task().description!">
-        {{ task().description | truncate: descriptionLimit() }}
-      </p>
+      <p
+        data-description
+        class="group mt-1 break-words text-xs leading-5 text-slate-600"
+        [appTooltip]="descriptionTail()"
+        [tooltipInline]="true"
+      >{{ task().description | truncate: descriptionLimit() : '' }}@if (descriptionTail()) {<span class="group-hover:hidden">…</span>}</p>
     }
 
-    <!-- Échéance : alias « as » pour ne pas répéter l'expression -->
-    <p class="text-xs text-gray-500">
+    <p class="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
+      <span
+        class="inline-block h-2 w-2 shrink-0 rounded-full"
+        [ngStyle]="{ 'background-color': deadlineIndicator().color }"
+        [title]="deadlineIndicator().label"
+        aria-hidden="true"
+      ></span>
       @if (task().dueDate; as due) {
-        {{ due | date: 'dd/MM/yyyy' }} · {{ due | deadline }}
+        <span>{{ due | date: 'dd/MM/yyyy' }} · {{ due | deadline }}</span>
       } @else {
-        Aucune échéance
+        <span>Aucune échéance</span>
       }
     </p>
 
     @if (showAssignee()) {
-      <p class="text-xs text-gray-500">
+      <p class="mt-1 text-xs text-slate-500">
         @if (assigneeName(); as name) {
-          👤 {{ name }}
+          {{ name }}
         } @else {
           <span class="italic">Non assignée</span>
         }
       </p>
     }
   </div>
-  <div class="flex items-center gap-2 shrink-0">
+
+  <div class="flex shrink-0 items-start gap-1.5">
     <span
-      class="rounded-full px-2 py-0.5 text-xs font-semibold"
+      class="max-w-24 rounded-full px-2 py-1 text-center text-[10px] font-semibold leading-4 sm:max-w-none sm:px-2.5 sm:text-xs"
       [ngClass]="priorityClasses[task().priority]"
-      [ngStyle]="{ 'opacity': task().priority === 'Haute' ? '1' : '0.9' }"
     >
       @switch (task().priority) {
         @case ('Haute') { ▲ Haute }
@@ -58,13 +65,25 @@
         @default { ▼ Basse }
       }
     </span>
+    @if (editable()) {
+      <button
+        type="button"
+        class="cursor-pointer rounded-lg px-1.5 py-1 text-xs font-semibold text-blue-700 transition hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+        (click)="editTask()"
+        [attr.aria-label]="'Modifier la tâche ' + task().title"
+        title="Modifier la tâche"
+      >
+        ✎ Modifier
+      </button>
+    }
     <button
       type="button"
-      class="cursor-pointer text-gray-400 hover:text-red-600 transition p-1 text-sm font-bold"
+      class="cursor-pointer rounded-lg p-1.5 text-sm font-bold text-slate-400 transition hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
       (click)="deleteTask()"
+      [attr.aria-label]="'Supprimer la tâche ' + task().title"
       title="Supprimer la tâche"
     >
-      ✕
+      ×
     </button>
   </div>
 </li>

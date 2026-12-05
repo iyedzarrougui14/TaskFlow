@@ -1,29 +1,69 @@
-<section>
-  <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-    <h2 class="text-3xl font-bold text-blue-600">Mes projets</h2>
+<section class="space-y-6">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <p class="text-sm font-semibold uppercase tracking-[0.18em] text-blue-600">Vue d’ensemble</p>
+      <h2 class="mt-1 text-3xl font-bold tracking-tight text-slate-900">Mes projets</h2>
+    </div>
 
-    <!-- Two-way binding : [(ngModel)] lié au signal searchTerm -->
-    <input
-      type="text"
-      placeholder="Rechercher un projet..."
-      class="w-full rounded-lg border border-gray-300 bg-white px-4 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200 sm:max-w-xs"
-      [(ngModel)]="searchTerm"
-    />
+    <div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
+    <ng-content />
+    <button
+      type="button"
+      class="inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+      [attr.aria-expanded]="showForm()"
+      (click)="showForm() ? closeForm() : openForm()"
+    >
+      <span aria-hidden="true">{{ showForm() ? '×' : '+' }}</span>
+      {{ showForm() ? 'Fermer' : 'Nouveau projet' }}
+    </button>
+    <label class="relative block w-full sm:w-72">
+      <span class="sr-only">Rechercher un projet</span>
+      <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400" aria-hidden="true">⌕</span>
+      <input
+        type="search"
+        placeholder="Rechercher un projet..."
+        class="w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-4 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+        [ngModel]="searchTerm()"
+        (ngModelChange)="searchTerm.set($event)"
+      />
+    </label>
+    </div>
   </div>
 
+  @if (showForm()) {
+    <app-project-form
+      [saving]="saving()"
+      [submitError]="submitError()"
+      (saved)="onProjectCreated($event)"
+      (cancelled)="closeForm()"
+    />
+  }
+
   @if (selectedProject(); as selected) {
-    <p class="mb-6 rounded-lg border-l-4 border-blue-500 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+    <p class="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-900">
       Projet sélectionné : <strong>{{ selected.name }}</strong>
     </p>
   }
 
-  @if (filteredProjects().length === 0) {
-    <app-empty-state
-      title="Aucun projet trouvé"
-      message="Essayez avec un autre mot-clé."
-    />
+  @if (loading()) {
+    <p class="rounded-xl border border-slate-200 bg-white px-4 py-6 text-center text-sm text-slate-500" role="status">
+      Chargement des projets…
+    </p>
+  } @else if (error()) {
+    <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-4 text-sm text-red-800" role="alert">
+      <p>{{ error() }}</p>
+      <button
+        type="button"
+        class="mt-2 cursor-pointer rounded-lg bg-red-600 px-3 py-1.5 font-semibold text-white transition hover:bg-red-700"
+        (click)="retry()"
+      >
+        Réessayer
+      </button>
+    </div>
+  } @else if (filteredProjects().length === 0) {
+    <app-empty-state title="Aucun projet trouvé" message="Essayez avec un autre mot-clé." />
   } @else {
-    <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+    <div class="grid grid-cols-1 items-stretch gap-5 md:grid-cols-2">
       @for (project of filteredProjects(); track project.id) {
         <app-project-card
           [project]="project"
@@ -31,6 +71,7 @@
           (projectSelected)="onProjectSelected($event)"
           (taskStatusChange)="onTaskStatusChange($event)"
           (taskDelete)="onTaskDelete($event)"
+          (projectDelete)="onProjectDelete($event)"
         />
       }
     </div>

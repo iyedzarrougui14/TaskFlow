@@ -11,3 +11,6 @@ export interface Project {
   budget: number; // TND
   tasks: Task[];
 }
+
+/** TP6 : données saisies dans ProjectForm (le parent y ajoute l'id et les tâches). */
+export type ProjectFormValue = Pick<Project, 'name' | 'description' | 'status' | 'startDate' | 'budget'>;
